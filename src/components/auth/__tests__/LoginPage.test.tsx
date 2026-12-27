@@ -36,6 +36,13 @@ describe('LoginPage', () => {
       </ThemeProvider>
     );
 
+  it('shows the session-expired notice once after a 401 redirect', () => {
+    sessionStorage.setItem('mf_auth_notice', 'session_expired');
+    renderPage();
+    expect(screen.getByText(/your session has expired/i)).toBeInTheDocument();
+    expect(sessionStorage.getItem('mf_auth_notice')).toBeNull();
+  });
+
   it('renders login form', () => {
     renderPage();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();

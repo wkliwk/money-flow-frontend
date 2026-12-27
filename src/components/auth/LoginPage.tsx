@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import {
   Box, TextField, Button, Typography, Link, Alert, CircularProgress, InputAdornment, IconButton,
@@ -6,6 +6,7 @@ import {
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { login } from '../../services/api';
+import { peekAuthNotice, clearAuthNotice } from '../../services/auth';
 import SSOButtons from './SSOButtons';
 import { tokens } from '../../theme';
 
@@ -31,6 +32,9 @@ const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [notice] = useState(() => peekAuthNotice());
+  // Cleared in an effect (not the initializer) so StrictMode's double render still shows it.
+  useEffect(() => clearAuthNotice(), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +154,11 @@ const LoginPage: React.FC = () => {
           Sign in
         </Typography>
 
+        {notice && !error && (
+          <Alert severity="info" sx={{ mb: 2, borderRadius: '12px' }}>
+            {notice}
+          </Alert>
+        )}
         {error && (
           <Alert severity="error" sx={{ mb: 2, borderRadius: '12px' }}>
             {error}

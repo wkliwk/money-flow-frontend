@@ -5,6 +5,7 @@ import { GoogleLogin } from '@react-oauth/google';
 import { appleAuthHelpers } from 'react-apple-signin-auth';
 import { loginWithGoogle, loginWithApple } from '../../services/api';
 import { tokens } from '../../theme';
+import { socialSignInErrorMessage } from '../../utils/authErrors';
 
 const AppleIcon: React.FC = () => (
   <svg
@@ -36,9 +37,7 @@ const SSOButtons: React.FC = () => {
       await loginWithGoogle(idToken);
       navigate('/');
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })
-        .response?.data?.error;
-      setError(msg || 'Google sign-in failed. Please try again.');
+      setError(socialSignInErrorMessage(err, 'Google'));
     } finally {
       setLoading(false);
     }
@@ -67,12 +66,10 @@ const SSOButtons: React.FC = () => {
       await loginWithApple(response.authorization.id_token);
       navigate('/');
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: string } } })
-        .response?.data?.error;
-      if (msg) {
-        setError(msg);
-      } else {
+      if (!(err as { response?: unknown }).response) {
         setError('Apple sign-in was cancelled or failed.');
+      } else {
+        setError(socialSignInErrorMessage(err, 'Apple'));
       }
     } finally {
       setLoading(false);

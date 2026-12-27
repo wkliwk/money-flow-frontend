@@ -1,5 +1,7 @@
 import axios from 'axios';
-import { getToken, clearToken } from './services/auth';
+import { getToken, clearSession, setAuthNotice } from './services/auth';
+import { navigateToLogin } from './services/navigation';
+import { isCredentialCheckFailure } from './utils/authErrors';
 
 const baseURL = process.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -19,12 +21,22 @@ axiosInstance.interceptors.request.use((config) => {
   return config;
 });
 
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/google', '/auth/apple'];
+let redirecting = false;
+
 axiosInstance.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && window.location.pathname !== '/login') {
-      clearToken();
-      window.location.href = '/login';
+    const url: string = err.config?.url ?? '';
+    const isPublicAuthCall = PUBLIC_AUTH_PATHS.some((p) => url.includes(p));
+    // Re-auth prompts (recent login / wrong password) are handled by their own flows.
+    if (err.response?.status === 401 && !isPublicAuthCall && !isCredentialCheckFailure(err)) {
+      clearSession();
+      if (!redirecting && window.location.pathname !== '/login') {
+        redirecting = true;
+        setAuthNotice('session_expired');
+        navigateToLogin();
+      }
     }
     return Promise.reject(err);
   }
