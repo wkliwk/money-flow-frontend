@@ -28,6 +28,12 @@ export const deleteAccount = async (password?: string): Promise<void> => {
   await axiosInstance.delete('/auth/account', { data: password ? { password } : {} });
 };
 
+export const changePassword = async (currentPassword: string, newPassword: string): Promise<void> => {
+  const res = await axiosInstance.patch('/api/users/password', { currentPassword, newPassword });
+  // The backend bumps tokenVersion, so the old token is dead; keep this session alive with the new one.
+  if (res.data?.token) setToken(res.data.token);
+};
+
 // User
 export interface UserProfile {
   _id: string;

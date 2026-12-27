@@ -40,6 +40,7 @@ import { ThemePreference } from '../../theme';
 import { useTags } from '../../hooks/useTags';
 import SettingsSection from './SettingsSection';
 import SettingsProfile from './SettingsProfile';
+import DeleteAccountDialog from './DeleteAccountDialog';
 import EmptyState from '../ui/EmptyState';
 
 interface Props {
@@ -123,6 +124,7 @@ const SettingsPage: React.FC<Props> = ({
   const [tagDeleteConfirm, setTagDeleteConfirm] = useState<string | null>(null);
   const [signOutConfirm, setSignOutConfirm] = useState(false);
   const [deleteAllConfirm, setDeleteAllConfirm] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [deleteAllInput, setDeleteAllInput] = useState('');
   const [deleteAllLoading, setDeleteAllLoading] = useState(false);
   const hasAnyBudget = Object.values(budgets).some((limit) => limit > 0);
@@ -566,8 +568,19 @@ const SettingsPage: React.FC<Props> = ({
               Delete All Transactions
             </Button>
           )}
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<DeleteIcon />}
+            onClick={() => setDeleteAccountOpen(true)}
+            fullWidth
+          >
+            Delete Account
+          </Button>
         </Box>
       </SettingsSection>
+
+      <DeleteAccountDialog open={deleteAccountOpen} onClose={() => setDeleteAccountOpen(false)} />
 
       <Dialog open={signOutConfirm} onClose={() => setSignOutConfirm(false)}>
         <DialogTitle>Sign Out</DialogTitle>
