@@ -28,6 +28,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import dayjs from 'dayjs';
 import { Transaction } from '../../types';
+import { renderPrintReport } from './printReport';
 import { getMonthlyReport, MonthlyReportEntry, getBudgets, Budget } from '../../services/api';
 
 interface Props {
@@ -166,112 +167,35 @@ const MonthlyReportPage: React.FC<Props> = ({ transactions, convert, symbol }) =
     const printWindow = window.open('', '_blank');
     if (!printWindow || !printRef.current) return;
 
-    const styles = `
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1e293b; background: #fff; }
-        h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; color: #1e293b; }
-        .subtitle { font-size: 13px; color: #64748b; margin-bottom: 24px; }
-        .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
-        .summary-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; }
-        .summary-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; font-weight: 700; margin-bottom: 6px; }
-        .summary-card .value { font-size: 22px; font-weight: 700; }
-        .income-val { color: #10b981; }
-        .expense-val { color: #ef4444; }
-        .net-pos { color: #6366f1; }
-        .net-neg { color: #ef4444; }
-        .section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin: 24px 0 12px; }
-        .category-row { display: flex; align-items: center; margin-bottom: 10px; gap: 10px; }
-        .category-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-        .category-name { flex: 1; font-size: 14px; }
-        .category-bar-wrap { width: 100px; background: #f1f5f9; border-radius: 4px; height: 6px; }
-        .category-bar { background: #6366f1; height: 6px; border-radius: 4px; }
-        .category-amount { font-size: 14px; font-weight: 600; min-width: 80px; text-align: right; }
-        .category-pct { font-size: 12px; color: #94a3b8; min-width: 36px; text-align: right; }
-        .mom-banner { border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; font-weight: 600; }
-        .mom-up { background: #fef2f2; color: #ef4444; }
-        .mom-down { background: #f0fdf4; color: #10b981; }
-        .mom-flat { background: #f8fafc; color: #64748b; }
-        .budget-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-        .budget-label { flex: 1; font-size: 13px; }
-        .budget-progress { width: 120px; background: #f1f5f9; border-radius: 4px; height: 6px; }
-        .budget-fill-ok { background: #10b981; height: 6px; border-radius: 4px; }
-        .budget-fill-warn { background: #f59e0b; height: 6px; border-radius: 4px; }
-        .budget-fill-over { background: #ef4444; height: 6px; border-radius: 4px; }
-        .budget-amounts { font-size: 12px; color: #64748b; min-width: 120px; text-align: right; }
-        @media print { body { padding: 0; } }
-      </style>
-    `;
-
-    const summaryHtml = `
-      <div class="summary-grid">
-        <div class="summary-card">
-          <div class="label">Income</div>
-          <div class="value income-val">${symbol}${convert(totalIncome).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-        </div>
-        <div class="summary-card">
-          <div class="label">Expenses</div>
-          <div class="value expense-val">${symbol}${convert(totalExpenses).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-        </div>
-        <div class="summary-card">
-          <div class="label">Net Savings</div>
-          <div class="value ${netSavings >= 0 ? 'net-pos' : 'net-neg'}">${netSavings >= 0 ? '+' : ''}${symbol}${convert(netSavings).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-        </div>
-      </div>
-    `;
-
-    const momHtml = expenseDelta !== null ? `
-      <div class="mom-banner ${expenseDelta > 0 ? 'mom-up' : expenseDelta < 0 ? 'mom-down' : 'mom-flat'}">
-        ${expenseDelta > 0 ? '↑' : expenseDelta < 0 ? '↓' : '→'} Spending ${expenseDelta > 0 ? 'up' : expenseDelta < 0 ? 'down' : 'flat'} ${Math.abs(Math.round(expenseDelta))}% vs ${dayjs(prevMonthKey + '-01').format('MMMM')}
-      </div>
-    ` : '';
-
-    const categoryHtml = top5.length > 0 ? `
-      <div class="section-title">Top Categories</div>
-      ${top5.map((c) => `
-        <div class="category-row">
-          <div class="category-dot" style="background:${c.color}"></div>
-          <div class="category-name">${c.name}</div>
-          <div class="category-bar-wrap"><div class="category-bar" style="width:${c.pct}%;background:${c.color}"></div></div>
-          <div class="category-amount">${symbol}${convert(c.value).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-          <div class="category-pct">${c.pct}%</div>
-        </div>
-      `).join('')}
-    ` : '';
-
     const budgetCategories = Object.entries(budgetMap).filter(([, limit]) => limit > 0);
-    const budgetHtml = budgetCategories.length > 0 ? `
-      <div class="section-title">Budget vs Actual</div>
-      ${budgetCategories.map(([cat, limit]) => {
-        const spent = categoryBreakdown.find((c) => c.name === cat)?.value ?? 0;
-        const pct = Math.min(Math.round((spent / limit) * 100), 100);
-        const overClass = spent > limit ? 'budget-fill-over' : pct >= 80 ? 'budget-fill-warn' : 'budget-fill-ok';
-        return `
-          <div class="budget-row">
-            <div class="budget-label">${cat}</div>
-            <div class="budget-progress"><div class="${overClass}" style="width:${pct}%"></div></div>
-            <div class="budget-amounts">${symbol}${convert(spent).toLocaleString(undefined, { maximumFractionDigits: 0 })} / ${symbol}${convert(limit).toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-          </div>
-        `;
-      }).join('')}
-    ` : '';
+    const fmt = (n: number) => `${symbol}${convert(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
 
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Money Flow — ${monthLabel}</title>
-          ${styles}
-        </head>
-        <body>
-          <h1>Monthly Report</h1>
-          <div class="subtitle">${monthLabel} &nbsp;·&nbsp; Generated ${dayjs().format('D MMM YYYY')}</div>
-          ${summaryHtml}
-          ${momHtml}
-          ${categoryHtml}
-          ${budgetHtml}
-        </body>
-      </html>
-    `);
+    renderPrintReport(printWindow.document, {
+      monthLabel,
+      generatedLabel: dayjs().format('D MMM YYYY'),
+      income: fmt(totalIncome),
+      expenses: fmt(totalExpenses),
+      net: `${netSavings >= 0 ? '+' : ''}${fmt(netSavings)}`,
+      netPositive: netSavings >= 0,
+      mom:
+        expenseDelta !== null
+          ? {
+              direction: expenseDelta > 0 ? 'up' : expenseDelta < 0 ? 'down' : 'flat',
+              percent: Math.abs(Math.round(expenseDelta)),
+              prevMonthLabel: dayjs(prevMonthKey + '-01').format('MMMM'),
+            }
+          : null,
+      categories: top5.map((c) => ({ name: c.name, color: c.color, pct: c.pct, amount: fmt(c.value) })),
+      budgets: budgetCategories.map(([cat, limit]) => {
+        const spent = categoryBreakdown.find((c) => c.name === cat)?.value ?? 0;
+        return {
+          name: cat,
+          pct: Math.min(Math.round((spent / limit) * 100), 100),
+          over: spent > limit,
+          amounts: `${fmt(spent)} / ${fmt(limit)}`,
+        };
+      }),
+    });
     printWindow.document.close();
     printWindow.focus();
     setTimeout(() => {
