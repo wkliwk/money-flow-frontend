@@ -24,6 +24,10 @@ export const loginWithApple = async (idToken: string): Promise<void> => {
   setToken(res.data.token);
 };
 
+export const deleteAccount = async (password?: string): Promise<void> => {
+  await axiosInstance.delete('/auth/account', { data: password ? { password } : {} });
+};
+
 // User
 export interface UserProfile {
   _id: string;

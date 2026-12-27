@@ -100,6 +100,21 @@ describe('SSOButtons', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('shows a readable message for 403 (email not verified)', async () => {
+    mockedLoginWithGoogle.mockRejectedValue({ response: { status: 403, data: { error: 'Forbidden' } } });
+    renderComponent();
+    fireEvent.click(screen.getByText(/sign in with google/i));
+    expect(await screen.findByText(/your google email is not verified/i)).toBeInTheDocument();
+    expect(screen.queryByText('Forbidden')).not.toBeInTheDocument();
+  });
+
+  it('shows a readable message for 409 (existing password account)', async () => {
+    mockedLoginWithGoogle.mockRejectedValue({ response: { status: 409, data: { error: 'Conflict' } } });
+    renderComponent();
+    fireEvent.click(screen.getByText(/sign in with google/i));
+    expect(await screen.findByText(/sign in with your password first/i)).toBeInTheDocument();
+  });
+
   it.skip('calls loginWithApple and navigates on Apple success', async () => {
     mockedAppleSignIn.mockResolvedValue({
       authorization: { id_token: 'mock-apple-token', code: 'mock-code' },
