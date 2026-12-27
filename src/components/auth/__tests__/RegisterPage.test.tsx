@@ -60,4 +60,22 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
     await waitFor(() => expect(screen.getByText('Email already exists')).toBeInTheDocument());
   });
+
+  it('blocks passwords shorter than 8 characters without calling the API', async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: '1234567' } });
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+    expect(await screen.findByText('Password must be at least 8 characters.')).toBeInTheDocument();
+    expect(mockedRegister).not.toHaveBeenCalled();
+  });
+
+  it('blocks passwords over 72 bytes without calling the API', async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'new@example.com' } });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'a'.repeat(73) } });
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
+    expect(await screen.findByText('Password must be at most 72 bytes.')).toBeInTheDocument();
+    expect(mockedRegister).not.toHaveBeenCalled();
+  });
 });

@@ -8,6 +8,7 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { register } from '../../services/api';
 import SSOButtons from './SSOButtons';
 import { tokens } from '../../theme';
+import { validateNewPassword } from '../../utils/passwordPolicy';
 
 const DollarIcon: React.FC = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -25,6 +26,11 @@ const RegisterPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const passwordError = validateNewPassword(password);
+    if (passwordError) {
+      setError(passwordError);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -199,7 +205,7 @@ const RegisterPage: React.FC = () => {
               id="register-password"
               type={showPassword ? 'text' : 'password'}
               fullWidth
-              placeholder="Minimum 6 characters"
+              placeholder="8 to 72 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
