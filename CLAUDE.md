@@ -8,6 +8,9 @@ React + TypeScript SPA for personal finance tracking.
 - Axios for API calls, JWT auth via localStorage (`mf_token`)
 - Deployed on Vercel, CI via GitHub Actions
 
+## Package manager
+Yarn 1 only. `yarn.lock` is the single lockfile (CI, Dockerfile and Vercel all use `yarn install --frozen-lockfile`). Never commit `package-lock.json`.
+
 ## Key files
 - `src/App.tsx` — routing
 - `src/components/MainLayout.tsx` — main dashboard
