@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
 import svgr from 'vite-plugin-svgr';
 import path from 'path';
 
@@ -16,8 +17,16 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  // PoC #39: React Compiler, opt-in via REACT_COMPILER=1 (off by default).
+  // React 18 needs target '18' + react-compiler-runtime. Drop this block, the
+  // import above and the three deps to remove the PoC.
+  const reactCompiler =
+    process.env.REACT_COMPILER === '1'
+      ? [babel({ presets: [reactCompilerPreset({ target: '18' })] })]
+      : [];
+
   return {
-    plugins: [react(), svgr()],
+    plugins: [react(), ...reactCompiler, svgr()],
     resolve: {
       alias: {
         src: path.resolve(__dirname, 'src'),
